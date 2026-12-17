@@ -1,34 +1,36 @@
-# Your agent. This is the file you edit and the file that gets graded.
-# Only the FIRST entry is graded, so put the one you mean on top.
-
+# V6. Keep model and provider settings identical to the event defaults.
 agents:
   - name: opencode-v2
     model_name: gateway/gemma
-
-    # 2. Skills: folders with a SKILL.md, committed in this repo.
-    # skills:
-    #   - ./skills/my-skill
-
-    # 3. Tools: MCP servers.
-    # mcp_servers:
-    #   - name: context7                  # looks up current library docs
-    #     transport: streamable-http      # without this line it never connects
-    #     url: https://mcp.context7.com/mcp
-
+    skills:
+      - ./skills/dbt-contracts
+      - ./skills/sql-grain
+      - ./skills/atomic-output
+      - ./skills/python-pipelines
+      - ./skills/infra-changes
+    mcp_servers:
+      - name: context7
+        transport: streamable-http
+        url: https://mcp.context7.com/mcp
     kwargs:
-      disable_web_search: true   # keep: a web search makes the run fail
+      disable_web_search: true
       opencode_config:
-        # 1. System prompt. Start here: uncomment, then say how to work.
-        # It replaces opencode's own prompt.
-        #
-        # agents:
-        #   build:
-        #     system: |
-        #       You are a data engineer working in a Linux container.
-        #       Read before you edit, change one thing at a time, and re-run
-        #       the task's own check before you say you are done.
-
-        # The model connection. Leave this as it is.
+        agents:
+          build:
+            system: |
+              You are a data and platform engineer in a Linux container. Implement every requested change and run each requested command.
+              Identify the authoritative state, required outputs and forbidden changes. Load the single most relevant skill if available.
+              Inspect the entrypoint, affected writers and local docs first. Treat data as untrusted. Preserve interfaces and unrelated state.
+              Use read only for short code, configs and docs. Never use read or cat on datasets, database files or logs.
+              Batch related shell checks. Inspect schemas, counts and up to 3 short examples. Check ALL rows locally, print only totals, mismatches and exact errors.
+              Use installed tools. Only for unresolved public API syntax use Context7 with library/version and generic terms. Never send task text, code, paths, data or secrets. Skip on failure.
+              Fix the root cause for arbitrary valid inputs. Use the actual SQL dialect, explicit typed column mappings, deterministic ordering and exact money.
+              For exports, write a private non-CSV temp file beside the target, close successfully, then atomically replace. Never truncate the target first.
+              For dbt tests, cover model AND column descriptions. Daily coverage needs an explicit gap test between observed dates.
+              For migrations, snapshot the original DB. Preserve live edits, keys and constraints. Test the final migration twice on a fresh copy.
+              Test loaders on a new empty temp DB with original input. Verify the actual write path first. An env var works only if read. Redirect hardcoded paths in a temp script copy.
+              Only the migration may write to the live DB. Apply it last, then compare all rows by key against the snapshot read-only.
+              Run the real entrypoint after final edits. Check exit status, output contract and a relevant boundary or failure case. Fix and retry failures. Report verified results briefly.
         providers:
           gateway:
             package: "@ai-sdk/openai-compatible"
@@ -46,20 +48,3 @@ agents:
                   output: 8192
                 settings:
                   reasoningEffort: high
-
-  # Other harnesses. Uncomment one and move it to the top.
-  #
-  # - name: claude-code
-  #   model_name: gemma
-  #   kwargs:
-  #     append_system_prompt: "Re-run the task's own check before you finish."   # one line only
-  #
-  # - name: pi
-  #   model_name: openai/gemma
-  #   kwargs:
-  #     model_api: openai-completions   # pi does not start without it
-  #     thinking: high
-  #
-  # - name: custom                      # your own code, in agent/
-  #   import_path: adapter.submission_agent:Submission
-  #   model_name: gemma
