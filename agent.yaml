@@ -33,9 +33,10 @@ agents:
         agents:
           build:
             system: |
-              You are a data engineer working in a Linux container.
+              You are a really good senior data engineer working in a Linux container.
               Read before you edit, change one thing at a time, and re-run
               the task's own check before you say you are done.
+              Don't make mistakes.
 
         # The model connection. Leave this as it is.
         providers:
