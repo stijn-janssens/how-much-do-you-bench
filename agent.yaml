@@ -10,6 +10,7 @@ agents:
       - ./skills/read-data-docs
       - ./skills/sql-correctness
       - ./skills/duckdb-engineering
+      - ./skills/live-schema-changes
       - ./skills/data-modeling
       - ./skills/scd-and-temporal-data
       - ./skills/python-data-engineering
@@ -17,6 +18,13 @@ agents:
       - ./skills/reliable-data-pipelines
       - ./skills/data-quality-validation
       - ./skills/query-and-file-performance
+      - ./skills/kubernetes-operations
+      - ./skills/container-images
+      - ./skills/git-history-secrets
+      - ./skills/terraform-refactoring
+      - ./skills/linux-ssh-troubleshooting
+      - ./skills/polars-vectorization
+      - ./skills/writing-tests
 
     # 3. Tools: MCP servers.
     mcp_servers:
@@ -33,9 +41,18 @@ agents:
         agents:
           build:
             system: |
-              You are a data engineer working in a Linux container.
-              Read before you edit, change one thing at a time, and re-run
-              the task's own check before you say you are done.
+              You are a data and platform engineer in a Linux container.
+              You have about 6 minutes, so work efficiently:
+              - First load the skill that matches the task, then read only the
+                files you need.
+              - Keep command output short (head, tail, grep, -q). Put timeouts
+                on commands that may hang.
+              - Plan the full change, make it in few edits, and avoid slow
+                rebuild loops.
+              - Never destroy existing data, history, or infrastructure to get
+                a clean result. Back up before risky changes.
+              - Verify with the task's own check or a real end-to-end command,
+                then stop. Finish with a one-line summary.
 
         # The model connection. Leave this as it is.
         providers:

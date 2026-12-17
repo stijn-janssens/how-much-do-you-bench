@@ -20,6 +20,8 @@ AND (f.event_at < d.valid_to OR d.valid_to IS NULL)
 6. If the source contains only effective-start records, select the latest start not after the fact time. DuckDB `ASOF LEFT JOIN` can express this after duplicate starts are resolved. If explicit end times exist, also enforce expiration; do not bridge invalid gaps.
 7. Verify no overlapping intervals, at most one current version per key, and at most one applicable dimension row per fact. Check before-first-version, exact-change-time, gaps, late arrivals, null attributes, and replay. Keep unmatched facts visible unless the contract excludes them.
 
+8. In dbt, SCD2 is usually a snapshot: `strategy='timestamp'` with `updated_at`, or `strategy='check'` with `check_cols`, plus `unique_key`. Snapshots add `dbt_valid_from`/`dbt_valid_to`; check which snapshot syntax (YAML or `{% snapshot %}` block) the installed version uses. If the task wants a model instead, build versions with `lag`/`lead` over the change history. Run `dbt snapshot`, then rerun it with the same data to prove it adds nothing.
+
 References:
 - https://docs.getdbt.com/docs/build/snapshots
 - https://duckdb.org/docs/stable/guides/sql_features/asof_join

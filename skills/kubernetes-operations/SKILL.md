@@ -1,6 +1,6 @@
 ---
 name: kubernetes-operations
-description: Change Kubernetes workloads with kubectl and manifest files, including moving resources between namespaces, preserving persistent volume data, handling Secrets and ConfigMaps, and keeping `kubectl apply` manifests in sync with the live cluster.
+description: Change Kubernetes workloads with kubectl and manifest files, including moving resources between namespaces, growing or resizing persistent volumes, preserving persistent volume data, handling Secrets and ConfigMaps, and keeping `kubectl apply` manifests in sync with the live cluster.
 ---
 
 # Change the cluster without losing state
@@ -13,7 +13,8 @@ description: Change Kubernetes workloads with kubectl and manifest files, includ
 6. Secrets: copy the live Secret by reading it from the cluster (`kubectl get secret -o yaml`, strip metadata) or create it with `kubectl create secret ... -n <new>`. Never write secret values, base64 or plain, into committed manifests or the deploy directory. Reference the Secret by name from the manifests instead.
 7. Keep the deploy files authoritative. After the move, the documented command (for example `kubectl apply -f <dir>`) must succeed and produce the same state. Set `metadata.namespace` explicitly or include the Namespace object; make sure no file still creates the old namespace. Run `kubectl apply --dry-run=server -f <dir>` and `kubectl diff -f <dir>` and expect no unexpected changes.
 8. Delete the old namespace only after the new one is verified. Deleting a namespace deletes everything in it; wait until it is gone (`kubectl get ns <old>` returns NotFound). If it hangs in Terminating, inspect remaining objects and finalizers instead of force-removing them.
-9. Verify end-to-end: pods Running and Ready with the expected image, env, and mounts (`kubectl describe pod`); PVCs Bound to the original PVs; Secret and ConfigMap keys present; Services have endpoints; `kubectl get events -n <ns> --sort-by=.lastTimestamp` shows no errors. Then re-run the deploy command once more and confirm nothing changes.
+9. To grow a volume, keep the data and the PVC. The StorageClass needs `allowVolumeExpansion: true` (patch it if you are allowed to). Raise `spec.resources.requests.storage` on the existing PVC; it can only grow, never shrink. Poll `kubectl get pvc` (never `-w`, which blocks; use `kubectl wait --timeout=60s` if needed) and the `FileSystemResizePending`/`Resizing` conditions, and restart the pod if the filesystem resize waits for a remount. For static or hostPath PVs, also raise the PV's `spec.capacity.storage` and make sure the backing size really grew. If expansion is impossible, create a bigger PV/PVC, scale writers to 0, copy the data, and swap; don't delete the old volume. Update the same size in the manifests so the next `kubectl apply` doesn't fail or revert it, and make the StatefulSet `volumeClaimTemplates` consistent (they are immutable: the PVCs need their own patch).
+10. Verify end-to-end: pods Running and Ready with the expected image, env, and mounts (`kubectl describe pod`); PVCs Bound to the original PVs; Secret and ConfigMap keys present; Services have endpoints; `kubectl get events -n <ns> --sort-by=.lastTimestamp` shows no errors. Then re-run the deploy command once more and confirm nothing changes.
 
 References:
 - https://kubernetes.io/docs/concepts/storage/persistent-volumes/#reclaiming

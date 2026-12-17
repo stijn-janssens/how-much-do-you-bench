@@ -16,6 +16,7 @@ description: Write or debug SQL joins, aggregates, deduplication, and reports wh
 4. Use `COALESCE` only where the business contract equates missing with a specific value. Protect division with `NULLIF(denominator, 0)` and define the required zero-denominator result.
 5. Deduplicate with an explicit business key and deterministic ordering, such as update timestamp plus a stable tie-breaker. Do not choose arbitrary winners.
 6. Use decimal arithmetic for money, explicit casts where needed, and round at the documented stage. Choose explicit window frames for running totals.
-7. Validate empty input, null keys, duplicate matches, ties, and exact date boundaries. Compare both output rows and totals; equal totals alone can hide incorrect attribution.
+7. Revenue metrics (gross, net, recognised): use the local definition. Typically net subtracts refunds, returns, discounts, and cancellations, each aggregated at its own grain before joining to orders. Decide explicitly on tax, shipping, test/internal orders, currency (convert with the rate valid on the transaction date), and the date a refund counts on (order date versus refund date).
+8. Validate empty input, null keys, duplicate matches, ties, and exact date boundaries. Compare both output rows and totals; equal totals alone can hide incorrect attribution.
 
 Dialect reference: https://duckdb.org/docs/stable/sql/
