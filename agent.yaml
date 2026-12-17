@@ -2,11 +2,12 @@
 # Only the FIRST entry is graded, so put the one you mean on top.
 
 agents:
-  - name: opencode-v2
-    model_name: gateway/gemma
-
-    # 2. Skills: folders with a SKILL.md, committed in this repo.
-    skills:
+  # pi: used about half the tokens of opencode in docs/harnesses.md.
+  # It has no system-prompt option, so the prompt is a template wrapped
+  # around each task: agent/pi_prompt.j2 (keep {{ instruction }} in it).
+  - name: pi
+    model_name: openai/gemma
+    skills: &skills
       - ./skills/read-data-docs
       - ./skills/sql-correctness
       - ./skills/duckdb-engineering
@@ -25,12 +26,26 @@ agents:
       - ./skills/linux-ssh-troubleshooting
       - ./skills/polars-vectorization
       - ./skills/writing-tests
+    mcp_servers: &mcp_servers
+      - name: context7
+        transport: streamable-http
+        url: https://mcp.context7.com/mcp
+      - name: deepwiki
+        transport: streamable-http
+        url: https://mcp.deepwiki.com/mcp
+    kwargs:
+      model_api: openai-completions   # pi does not start without it
+      thinking: high
+      prompt_template_path: agent/pi_prompt.j2
+
+  - name: opencode-v2
+    model_name: gateway/gemma
+
+    # 2. Skills: folders with a SKILL.md, committed in this repo.
+    skills: *skills
 
     # 3. Tools: MCP servers.
-    mcp_servers:
-      - name: context7                  # looks up current library docs
-        transport: streamable-http      # without this line it never connects
-        url: https://mcp.context7.com/mcp
+    mcp_servers: *mcp_servers
 
     kwargs:
       disable_web_search: true   # keep: a web search makes the run fail
