@@ -1,0 +1,15 @@
+---
+name: live-schema-changes
+description: Change the shape of a table or dataset that people are using, together with every script that creates, loads, or reads it, without losing live edits. Use for column splits, type changes, renames, and "migrate the table and update the loader" tickets.
+---
+
+# The live data is the only copy
+
+1. Treat the existing database as production. It may contain rows that people corrected, added, or deleted after the original load. The source file that once filled it (CSV, sign-up list, seed) is not a backup and does not reflect today's state.
+2. Before any write, copy the database file to a backup outside the deploy path, and record the row count, the key set, and the schema (`PRAGMA table_info`, constraints, defaults, indexes).
+3. Read every script that touches the table. A loader that runs `DROP TABLE`, `CREATE OR REPLACE`, `DELETE`, or a truncating overwrite destroys live state. Never run such a script against the live path to "test" it. Test it on a scratch copy or an empty temporary path. If it hardcodes the path, test a copy of the script with the path changed, or run it in a temporary directory. Do not change the default target just to test it.
+4. Write the migration as one transaction, done in place where the engine supports it: add new columns, fill them from the old ones, change types, drop old columns. If you must rebuild the table, recreate it with the full original definition: primary key, `NOT NULL`, defaults, column order, and unchanged columns. Copy with named columns, then compare counts and keys before swapping. On any error, roll back and exit non-zero.
+5. Make it idempotent by checking the actual final state, not just one marker column. Running it on the original shape migrates; running it on the migrated shape changes nothing; a partial state fails loudly or completes safely. Do not stop because the new column exists if the old column still exists or the types are still wrong.
+6. Transform values exactly. Split only on the first separator if later parts can contain it (for example `"8420 De Haan"` → `8420` + `De Haan`). Keep leading zeros by keeping codes as text. Keep NULLs NULL, and decide explicitly whether empty strings become NULL so that rows migrated in place match freshly loaded rows. Cast dates with a checked cast and fail on unparseable values instead of turning them into NULL.
+7. Update every creator and reader so that it produces the same final shape, types, constraints, and value conventions as the migration: loaders, seed scripts, views, exports, tests. A fresh load and a migrated table should be indistinguishable.
+8. Verify on throwaway copies: (a) migrate a copy of the original shape and compare every row and column with the expected transform; (b) run the migration again and confirm nothing changed; (c) run the loader on an empty path and inspect the schema and values. Then run the migration once on the live database and confirm live-only edits survived. The row count and key set should match the backup, and spot-checked edited rows should be unchanged apart from the intended transform.
